@@ -28,12 +28,19 @@
   --f-hand:"Caveat","Comic Sans MS",cursive;
   color-scheme:light;
 }
+/* modo escuro: só quando a pessoa escolhe no botão do topo */
+:root[data-theme="dark"]{
+  --bg:#15181c; --surface:#1e2227; --surface-2:#272c32; --fg:#eceef1; --muted:#9aa3ae;
+  --line:#353b43; --accent:#f0a73a; --accent-fg:#1b1406; --danger:#f2867e;
+  --paper:#fbfbfa; --paper-shadow:rgba(0,0,0,.5); --cam:#0a0b0d; color-scheme:dark}
+.themebtn{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;padding:8px 12px;flex:0 0 auto}
+.themebtn svg{width:16px;height:16px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
 .wrap{max-width:1180px;margin:0 auto;display:grid;gap:20px}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-family:var(--f-display);font-size:1.75rem;margin:0;letter-spacing:-.01em}
 h2{font-family:var(--f-display);font-size:1.1rem;margin:0}
 .sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
@@ -47,7 +54,7 @@ h2{font-family:var(--f-display);font-size:1.1rem;margin:0}
 .eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tvname{font-family:var(--f-display);font-size:1.4rem;margin:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .homewrap{display:grid;gap:20px;max-width:560px;width:100%;justify-self:center}
-#turmaView{display:grid;gap:16px}
+#albumScreen{display:grid;gap:16px}
 .pwbox{display:grid;gap:8px}
 input[type=password],select{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
 input[type=password]:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -140,18 +147,19 @@ details summary{cursor:pointer;font-weight:600;font-size:.9rem}
   <header>
     <div>
       <h1>Cabine Polaroide</h1>
-      <p class="sub">Fotos polaroide por turma, prontas para imprimir em A4.</p>
+      <p class="sub">Fotos polaroide organizadas em álbuns, prontas para imprimir em A4.</p>
     </div>
+    <button type="button" class="themebtn" id="themeBtn" aria-pressed="false"></button>
   </header>
 
-  <!-- tela inicial: criar turma e lista das turmas -->
+  <!-- tela inicial: criar álbum e lista dos álbuns -->
   <div class="homewrap" id="homeView">
     <section class="panel" aria-labelledby="hNovaTurma">
-      <h2 id="hNovaTurma">Criar nova turma</h2>
+      <h2 id="hNovaTurma">Criar novo álbum</h2>
       <form class="pwbox" id="newAlbumForm">
         <div class="field">
-          <label for="naName">Nome da turma</label>
-          <input id="naName" type="text" maxlength="60" autocomplete="off" placeholder="Ex.: 3º ano B">
+          <label for="naName">Nome do álbum</label>
+          <input id="naName" type="text" maxlength="60" autocomplete="off" placeholder="Ex.: Formatura 3º ano B">
         </div>
         <div class="field">
           <label for="naPw">Senha (opcional)</label>
@@ -161,28 +169,28 @@ details summary{cursor:pointer;font-weight:600;font-size:.9rem}
           <label for="naPw2">Repita a senha</label>
           <input id="naPw2" type="password" autocomplete="new-password">
         </div>
-        <button type="submit" class="primary">Criar turma</button>
+        <button type="submit" class="primary">Criar álbum</button>
         <p class="msg" id="naMsg" hidden></p>
       </form>
     </section>
 
     <section class="panel" aria-labelledby="hAlbuns">
-      <h2 id="hAlbuns">Minhas turmas</h2>
+      <h2 id="hAlbuns">Meus álbuns</h2>
       <div class="albums" id="albumList"></div>
     </section>
   </div>
 
-  <!-- dentro de uma turma -->
-  <div id="turmaView" hidden>
+  <!-- dentro de um álbum -->
+  <div id="albumScreen" hidden>
     <div class="topbar">
-      <button type="button" class="back" id="backBtn">← Turmas</button>
+      <button type="button" class="back" id="backBtn">← Álbuns</button>
       <div class="tv">
-        <div class="eyebrow">Turma</div>
+        <div class="eyebrow">Álbum</div>
         <h2 class="tvname" id="tvName"></h2>
       </div>
     </div>
     <form class="panel pwbox" id="gateForm" hidden>
-      <label for="gatePw" id="gateLabel">Senha da turma</label>
+      <label for="gatePw" id="gateLabel">Senha do álbum</label>
       <input id="gatePw" type="password" autocomplete="current-password" enterkeyhint="go">
       <div class="row">
         <button type="button" id="gateCancel">Cancelar</button>
@@ -262,16 +270,16 @@ details summary{cursor:pointer;font-weight:600;font-size:.9rem}
           <div class="sheets" id="sheets"></div>
           <p class="hint">Na impressora, escolha <b>tamanho real / 100%</b> (não “ajustar à página”) para a foto sair com 5,5 × 8,5 cm. Cada foto tem a moldura branca da polaroide e um contorno cinza fino: recorte em cima dele.</p>
           <details>
-            <summary>Fotos da turma (<span id="countSaved">0</span>)</summary>
+            <summary>Fotos do álbum (<span id="countSaved">0</span>)</summary>
             <div class="list" id="list" style="margin-top:10px"></div>
           </details>
           <details id="settingsBox">
-            <summary>Configurações da turma</summary>
+            <summary>Configurações do álbum</summary>
             <div class="settings">
               <form class="setgroup" id="renameForm">
                 <h3>Nome</h3>
                 <div class="pickrow">
-                  <input id="rnName" type="text" maxlength="60" autocomplete="off" aria-label="Nome da turma">
+                  <input id="rnName" type="text" maxlength="60" autocomplete="off" aria-label="Nome do álbum">
                   <button type="submit">Salvar</button>
                 </div>
               </form>
@@ -287,9 +295,9 @@ details summary{cursor:pointer;font-weight:600;font-size:.9rem}
                 <p class="msg" id="spMsg" hidden></p>
               </form>
               <div class="setgroup">
-                <h3>Apagar turma</h3>
-                <p class="hint">Apaga a turma e todas as fotos dela deste aparelho. Não dá para desfazer.</p>
-                <button type="button" class="danger" id="delAlbumBtn">Apagar turma</button>
+                <h3>Apagar álbum</h3>
+                <p class="hint">Apaga o álbum e todas as fotos dele deste aparelho. Não dá para desfazer.</p>
+                <button type="button" class="danger" id="delAlbumBtn">Apagar álbum</button>
               </div>
             </div>
           </details>
@@ -407,13 +415,13 @@ async function makePw(pw){ const salt = newId()+newId(); return {pwSalt:salt, pw
 async function checkPw(a, pw){ return !!a.pwHash && (await sha256(a.pwSalt+':'+pw)) === a.pwHash; }
 
 // ---------- lista de álbuns ----------
-let openAlbumId = null;   // turma em que estamos
+let openAlbumId = null;   // álbum em que estamos
 let sheetsOpen = false;
 function renderAlbumList(){
   const host = $('albumList'); host.replaceChildren();
   if (!albums.length){
     const p = document.createElement('p'); p.className='empty-note';
-    p.textContent = 'Nenhuma turma ainda. Crie a primeira no quadro acima.';
+    p.textContent = 'Nenhum álbum ainda. Crie o primeiro no quadro acima.';
     host.appendChild(p); return;
   }
   [...albums].reverse().forEach(a=>{
@@ -431,7 +439,7 @@ function renderAlbumList(){
 
     if (a.pwHash){
       const f = document.createElement('form'); f.className='pwbox'; f.hidden = true;
-      const lb = document.createElement('label'); lb.textContent='Senha da turma'; const pid = 'pw-'+a.id; lb.htmlFor = pid;
+      const lb = document.createElement('label'); lb.textContent='Senha do álbum'; const pid = 'pw-'+a.id; lb.htmlFor = pid;
       const inp = document.createElement('input'); inp.type='password'; inp.id=pid; inp.autocomplete='current-password'; inp.enterKeyHint='go';
       const row = document.createElement('div'); row.className='row';
       const cancel = document.createElement('button'); cancel.type='button'; cancel.textContent='Cancelar';
@@ -465,19 +473,19 @@ $('naPw').addEventListener('input', ()=>{ $('naPw2Wrap').hidden = !$('naPw').val
 $('newAlbumForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const name = clean($('naName').value), pw = $('naPw').value, pw2 = $('naPw2').value;
-  if (!name){ msg($('naMsg'),'Dê um nome à turma.'); $('naName').focus(); return; }
+  if (!name){ msg($('naMsg'),'Dê um nome ao álbum.'); $('naName').focus(); return; }
   if (pw && pw !== pw2){ msg($('naMsg'),'As duas senhas não são iguais.'); $('naPw2').focus(); return; }
   const a = {id:newId(), name, created:Date.now(), pwSalt:null, pwHash:null};
   if (pw){ try { Object.assign(a, await makePw(pw)); } catch(err){ msg($('naMsg'),'Este navegador não conseguiu criar a senha. Abra o app pelo link https.'); return; } }
   albums.push(a); await DB.put('albums', a);
   hideNewAlbum(); renderAlbumList(); openAlbum(a.id);
-  msg($('capMsg'), `Turma "${a.name}" criada. Já pode tirar as fotos.`, 'good');
+  msg($('capMsg'), `Álbum "${a.name}" criado. Já pode tirar as fotos.`, 'good');
 });
 
 // ---------- álbum aberto ----------
 function openAlbum(id){
   openAlbumId = id;
-  $('homeView').hidden = true; $('turmaView').hidden = false;
+  $('homeView').hidden = true; $('albumScreen').hidden = false;
   stopCamera(); pending = null; currentName = ''; $('nameInput').value=''; show('stepName'); showFallback(false); capMsg('');
   $('settingsBox').open = false; msg($('pdfMsg'),''); msg($('spMsg'),'');
   hideGate(); setSheets(false); renderAlbumView();
@@ -485,7 +493,7 @@ function openAlbum(id){
 }
 function closeAlbum(){
   stopCamera(); pending = null; hideGate(); openAlbumId = null; sheetsOpen = false;
-  $('turmaView').hidden = true; $('homeView').hidden = false;
+  $('albumScreen').hidden = true; $('homeView').hidden = false;
   $('sheets').replaceChildren(); $('list').replaceChildren(); capMsg('');
   renderAlbumList(); window.scrollTo({top:0});
 }
@@ -495,12 +503,12 @@ function setSheets(on){
   renderSheets();
   if (on) $('albumView').scrollIntoView({behavior:'smooth', block:'start'});
 }
-// Senha pedida dentro da turma: para ver as fotos e para sair dela.
+// Senha pedida dentro do álbum: para ver as fotos e para sair dele.
 let gateAction = null;
 function hideGate(){ gateAction = null; $('gateForm').hidden = true; $('gatePw').value=''; msg($('gateMsg'),''); }
 function askGate(label, action){
   const a = albumById(openAlbumId); if (!a) return;
-  if (!a.pwHash){ action(); return; }          // turma sem senha: libera direto
+  if (!a.pwHash){ action(); return; }          // álbum sem senha: libera direto
   gateAction = action; $('gateLabel').textContent = label; msg($('gateMsg'),'');
   $('gateForm').hidden = false; $('gateForm').scrollIntoView({behavior:'smooth', block:'center'}); $('gatePw').focus();
 }
@@ -515,8 +523,8 @@ $('gateForm').addEventListener('submit', async e=>{
   if (!good){ msg($('gateMsg'),'Senha incorreta. Tente de novo.'); $('gatePw').select(); return; }
   const act = gateAction; hideGate(); act();
 });
-$('backBtn').addEventListener('click', ()=>askGate('Digite a senha da turma para sair dela', closeAlbum));
-$('showSheetsBtn').addEventListener('click', ()=>askGate('Digite a senha da turma para ver as fotos', ()=>setSheets(true)));
+$('backBtn').addEventListener('click', ()=>askGate('Digite a senha do álbum para sair dele', closeAlbum));
+$('showSheetsBtn').addEventListener('click', ()=>askGate('Digite a senha do álbum para ver as fotos', ()=>setSheets(true)));
 $('hideSheetsBtn').addEventListener('click', ()=>setSheets(false));
 
 function renderAlbumView(){
@@ -524,7 +532,7 @@ function renderAlbumView(){
   const tv = $('tvName'); tv.textContent = a.name;
   if (a.pwHash){ const ch=document.createElement('span'); ch.className='lockchip'; ch.innerHTML = LOCK_SVG; ch.append('Com senha'); tv.appendChild(ch); }
   $('rnName').value = a.name;
-  $('pwStatus').textContent = a.pwHash ? 'Esta turma tem senha. Para trocar, digite a nova senha duas vezes.' : 'Esta turma não tem senha: qualquer pessoa com o app aberto consegue entrar. Crie uma senha abaixo.';
+  $('pwStatus').textContent = a.pwHash ? 'Este álbum tem senha. Para trocar, digite a nova senha duas vezes.' : 'Este álbum não tem senha: qualquer pessoa com o app aberto consegue entrar. Crie uma senha abaixo.';
   $('spSave').textContent = a.pwHash ? 'Trocar senha' : 'Adicionar senha';
   $('spRemove').hidden = !a.pwHash;
   renderSheets();
@@ -571,7 +579,7 @@ async function renderSheets(){
 function renderList(ph){
   $('countSaved').textContent = ph.length;
   const l = $('list'); l.replaceChildren();
-  if (!ph.length){ const p=document.createElement('p'); p.className='empty-note'; p.textContent='Nenhuma foto nesta turma.'; l.appendChild(p); return; }
+  if (!ph.length){ const p=document.createElement('p'); p.className='empty-note'; p.textContent='Nenhuma foto neste álbum.'; l.appendChild(p); return; }
   ph.forEach((p,i)=>{
     const it = document.createElement('div'); it.className='item';
     const im = document.createElement('img'); im.alt=''; renderPolaroid(p).then(r=>im.src=r.up);
@@ -606,19 +614,19 @@ $('pwSetForm').addEventListener('submit', async e=>{
   try { Object.assign(a, await makePw(pw)); } catch(err){ msg($('spMsg'),'Este navegador não conseguiu criar a senha. Abra o app pelo link https.'); return; }
   await DB.put('albums', a); $('spPw').value=''; $('spPw2').value='';
   renderAlbumView(); renderAlbumList();
-  msg($('spMsg'), had ? 'Senha trocada.' : 'Senha adicionada. Na próxima vez a turma vai pedir a senha.', 'good');
+  msg($('spMsg'), had ? 'Senha trocada.' : 'Senha adicionada. Na próxima vez o álbum vai pedir a senha.', 'good');
 });
 $('spRemove').addEventListener('click', async ()=>{
   const b = $('spRemove'); const a = albumById(openAlbumId); if (!a) return;
   if (!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Confirmar remoção?'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent='Remover senha'; } }, 4000); return; }
   delete b.dataset.armed; b.textContent='Remover senha';
   a.pwSalt = null; a.pwHash = null; await DB.put('albums', a);
-  renderAlbumView(); renderAlbumList(); msg($('spMsg'),'Senha removida. A turma abre sem senha.', 'good');
+  renderAlbumView(); renderAlbumList(); msg($('spMsg'),'Senha removida. O álbum abre sem senha.', 'good');
 });
 $('delAlbumBtn').addEventListener('click', async ()=>{
   const b = $('delAlbumBtn'); const a = albumById(openAlbumId); if (!a) return;
-  if (!b.dataset.armed){ b.dataset.armed='1'; b.textContent=`Confirmar: apagar "${a.name}" e ${plural(photosOf(a.id).length,'foto','fotos')}`; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent='Apagar turma'; } }, 5000); return; }
-  delete b.dataset.armed; b.textContent='Apagar turma';
+  if (!b.dataset.armed){ b.dataset.armed='1'; b.textContent=`Confirmar: apagar "${a.name}" e ${plural(photosOf(a.id).length,'foto','fotos')}`; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent='Apagar álbum'; } }, 5000); return; }
+  delete b.dataset.armed; b.textContent='Apagar álbum';
   for (const p of photosOf(a.id)){ cache.delete(p.id); await DB.del('photos', p.id); }
   photos = photos.filter(p=>p.albumId!==a.id);
   albums = albums.filter(x=>x.id!==a.id); await DB.del('albums', a.id);
@@ -783,6 +791,22 @@ $('pdfBtn').addEventListener('click', async ()=>{
   } catch(e){ pdfMsg('Erro ao gerar o PDF. Tente de novo.'); }
   btn.textContent = label; btn.disabled = photosOf(a.id).length===0;
 });
+
+// ---------- modo claro / escuro ----------
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg>';
+const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>';
+function applyTheme(dark){
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const b = $('themeBtn'); b.setAttribute('aria-pressed', String(dark));
+  b.innerHTML = dark ? SUN : MOON; b.append(dark ? 'Modo claro' : 'Modo escuro');
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = bg;
+  try { window.AndroidBridge && AndroidBridge.setBarColor && AndroidBridge.setBarColor(bg, !dark); } catch(e){}
+}
+let darkMode = false;
+try { darkMode = localStorage.getItem('cp-theme') === 'dark'; } catch(e){}
+applyTheme(darkMode);
+$('themeBtn').addEventListener('click', ()=>{ darkMode = !darkMode; try{ localStorage.setItem('cp-theme', darkMode?'dark':'light'); }catch(e){} applyTheme(darkMode); });
 
 // ---------- início ----------
 (async ()=>{

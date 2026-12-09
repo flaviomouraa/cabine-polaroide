@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.view.View;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -229,6 +231,24 @@ public class MainActivity extends Activity {
                 avisar("Não consegui salvar o arquivo.");
                 return "error";
             }
+        }
+
+        /** Pinta as barras do sistema com a cor de fundo do app (modo claro/escuro escolhido no app). */
+        @JavascriptInterface
+        public void setBarColor(String cor, boolean claro) {
+            runOnUiThread(() -> {
+                try {
+                    int c = Color.parseColor(cor);
+                    getWindow().setStatusBarColor(c);
+                    getWindow().setNavigationBarColor(c);
+                    View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    if (Build.VERSION.SDK_INT >= 23) f = claro ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                    if (Build.VERSION.SDK_INT >= 26) f = claro ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    d.setSystemUiVisibility(f);
+                    web.setBackgroundColor(c);
+                } catch (Exception ignored) { }
+            });
         }
 
         private void avisar(String msg) {
