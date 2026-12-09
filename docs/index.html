@@ -503,7 +503,7 @@ function setSheets(on){
   renderSheets();
   if (on) $('albumView').scrollIntoView({behavior:'smooth', block:'start'});
 }
-// Senha pedida dentro do álbum: para ver as fotos e para sair dele.
+// Senha pedida dentro do álbum para ver as fotos (entrar no álbum também pede).
 let gateAction = null;
 function hideGate(){ gateAction = null; $('gateForm').hidden = true; $('gatePw').value=''; msg($('gateMsg'),''); }
 function askGate(label, action){
@@ -523,7 +523,7 @@ $('gateForm').addEventListener('submit', async e=>{
   if (!good){ msg($('gateMsg'),'Senha incorreta. Tente de novo.'); $('gatePw').select(); return; }
   const act = gateAction; hideGate(); act();
 });
-$('backBtn').addEventListener('click', ()=>askGate('Digite a senha do álbum para sair dele', closeAlbum));
+$('backBtn').addEventListener('click', closeAlbum);   // sair do álbum não pede senha
 $('showSheetsBtn').addEventListener('click', ()=>askGate('Digite a senha do álbum para ver as fotos', ()=>setSheets(true)));
 $('hideSheetsBtn').addEventListener('click', ()=>setSheets(false));
 
