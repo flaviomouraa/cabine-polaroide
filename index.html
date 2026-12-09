@@ -111,6 +111,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .sheet{position:relative;width:100%;aspect-ratio:210/297;background:var(--paper);box-shadow:0 4px 18px var(--paper-shadow);border-radius:2px}
 .slot{position:absolute;display:block}
 .slot img{width:100%;height:100%;display:block;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.slot .x{position:absolute;top:-7px;right:-7px;min-width:26px;height:26px;padding:0;border-radius:13px;border:2px solid #fff;
+  background:#d32f2f;color:#fff;display:grid;place-items:center;font-size:.8rem;font-weight:700;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);z-index:2}
+.slot .x svg{width:12px;height:12px}
+.slot .x.armed{padding:0 9px;font-size:.72rem;white-space:nowrap}
+.slot.empty.free{border-color:#d32f2f55}
 .slot.empty{border:1px dashed #c3c7cd}
 .slot.empty span{position:absolute;inset:0;display:grid;place-items:center;font-size:.7rem;color:#a4a9b0;font-variant-numeric:tabular-nums}
 .sheetlabel{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -384,7 +389,11 @@ async function renderPolaroid(p){
 const $ = id => document.getElementById(id);
 const clean = t => (t||'').trim().replace(/\s+/g,' ');
 const LOCK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 1 0-4 0v2z"/></svg>';
-const photosOf = id => photos.filter(p=>p.albumId===id);
+const photosOf = id => photos.filter(p=>p.albumId===id).sort((a,b)=>a.pos-b.pos);
+// cada foto guarda o lugar dela nas folhas (pos = 0, 1, 2...); foto nova ocupa o primeiro lugar vago
+function nextFreePos(albumId){ const used = new Set(photosOf(albumId).map(p=>p.pos)); let i=0; while (used.has(i)) i++; return i; }
+function placesOf(ph){ const n = ph.length ? ph[ph.length-1].pos+1 : 0; const arr = new Array(n).fill(null); ph.forEach(p=>arr[p.pos]=p); return arr; }
+const X_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const albumById = id => albums.find(a=>a.id===id);
 const plural = (n, um, varios) => `${n} ${n===1?um:varios}`;
 function msg(el, t, kind){ el.textContent=t||''; el.hidden=!t; el.classList.toggle('good', kind==='good'); el.classList.toggle('ok', kind==='ok'); }
@@ -522,9 +531,10 @@ function renderAlbumView(){
 
 async function renderSheets(){
   const a = albumById(openAlbumId); if (!a) return;
-  const ph = photosOf(a.id);
+  const ph = photosOf(a.id); const places = placesOf(ph);
   const slots = LAYOUTS[layoutKey]; const per = slots.length;
-  const nSheets = Math.max(1, Math.ceil(ph.length/per));
+  const nSheets = Math.max(1, Math.ceil(places.length/per));
+  const gaps = places.length - ph.length;
   $('layMax').setAttribute('aria-pressed', layoutKey==='max');
   $('layUp').setAttribute('aria-pressed', layoutKey==='up');
   $('layHint').textContent = layoutKey==='max'
@@ -532,7 +542,7 @@ async function renderSheets(){
     : 'Cabem 9 por folha, todas na mesma direção. Sobra mais papel, mas fica mais fácil de recortar.';
   const nf = ph.length;
   $('stats').textContent = nf===0 ? 'Nenhuma foto ainda' :
-    `${plural(nf,'foto','fotos')} · ${plural(Math.ceil(nf/per),'folha','folhas')} · ${per} por folha`;
+    `${plural(nf,'foto','fotos')} · ${plural(Math.ceil(places.length/per),'folha','folhas')} · ${per} por folha` + (gaps ? ` · ${plural(gaps,'lugar vago','lugares vagos')}` : '');
   $('pdfBtn').disabled = nf===0;
   if (!sheetsOpen){ $('sheets').replaceChildren(); $('list').replaceChildren(); return; }
 
@@ -541,16 +551,17 @@ async function renderSheets(){
     const box = document.createElement('div'); box.className='sheetbox';
     const sh = document.createElement('div'); sh.className='sheet';
     for (let i=0;i<per;i++){
-      const sl = slots[i]; const p = ph[s*per+i];
-      const d = document.createElement('div'); d.className='slot'+(p?'':' empty');
+      const sl = slots[i]; const idx = s*per+i; const p = places[idx] || null;
+      const d = document.createElement('div'); d.className='slot'+(p?'':' empty')+(!p && idx<places.length ? ' free' : '');
       Object.assign(d.style,{left:sl.x/A4W*100+'%',top:sl.y/A4H*100+'%',width:sl.w/A4W*100+'%',height:sl.h/A4H*100+'%'});
       if (p){ const im = document.createElement('img'); im.alt = 'Foto de '+p.name; d.appendChild(im);
-        renderPolaroid(p).then(r=>{ im.src = sl.rot ? r.rot : r.up; }); }
-      else { const sp = document.createElement('span'); sp.textContent = s*per+i+1; d.appendChild(sp); }
+        renderPolaroid(p).then(r=>{ im.src = sl.rot ? r.rot : r.up; });
+        d.appendChild(xButton(p)); }
+      else { const sp = document.createElement('span'); sp.textContent = idx<places.length ? 'vago' : idx+1; d.appendChild(sp); }
       sh.appendChild(d);
     }
     const lb = document.createElement('div'); lb.className='sheetlabel';
-    const used = Math.min(per, Math.max(0, nf - s*per));
+    const used = places.slice(s*per, s*per+per).filter(Boolean).length;
     lb.textContent = `Folha ${s+1} · ${used} de ${per}`;
     box.append(sh, lb); frag.appendChild(box);
   }
@@ -558,14 +569,26 @@ async function renderSheets(){
   if (nf===0){ const n=document.createElement('p'); n.className='empty-note'; n.textContent='Os espaços tracejados mostram onde cada foto vai entrar. Tire a primeira foto em "Nova foto".'; host.appendChild(n); }
   renderList(ph);
 }
+// X vermelho: 1º toque pergunta, 2º toque apaga (o lugar fica vago para a próxima foto)
+function xButton(p){
+  const x = document.createElement('button'); x.type='button'; x.className='x'; x.innerHTML = X_SVG;
+  x.setAttribute('aria-label', 'Apagar a foto de '+p.name); x.title = 'Apagar a foto de '+p.name;
+  x.addEventListener('click', e=>{
+    e.stopPropagation();
+    if (x.dataset.armed){ removePhoto(p.id); return; }
+    x.dataset.armed='1'; x.classList.add('armed'); x.textContent='Apagar?';
+    setTimeout(()=>{ if (x.isConnected){ delete x.dataset.armed; x.classList.remove('armed'); x.innerHTML = X_SVG; } }, 3000);
+  });
+  return x;
+}
 function renderList(ph){
   $('countSaved').textContent = ph.length;
   const l = $('list'); l.replaceChildren();
   if (!ph.length){ const p=document.createElement('p'); p.className='empty-note'; p.textContent='Nenhuma foto neste álbum.'; l.appendChild(p); return; }
-  ph.forEach((p,i)=>{
+  ph.forEach(p=>{
     const it = document.createElement('div'); it.className='item';
     const im = document.createElement('img'); im.alt=''; renderPolaroid(p).then(r=>im.src=r.up);
-    const nm = document.createElement('span'); nm.className='nm'; nm.textContent = `${i+1}. ${p.name}`;
+    const nm = document.createElement('span'); nm.className='nm'; nm.textContent = `${p.pos+1}. ${p.name}`;
     const del = document.createElement('button'); del.type='button'; del.className='del'; del.textContent='Apagar';
     del.addEventListener('click', ()=>{
       if (del.dataset.armed){ removePhoto(p.id); return; }
@@ -702,7 +725,7 @@ $('shutterBtn').addEventListener('click', async ()=>{
 });
 
 async function preview(src){
-  pending = {id: newId(), name: currentName, src, created: Date.now(), albumId: openAlbumId};
+  pending = {id: newId(), name: currentName, src, created: Date.now(), albumId: openAlbumId, pos: nextFreePos(openAlbumId)};
   const r = await renderPolaroid(pending);
   $('confirmImg').src = r.up; show('stepConfirm');
 }
@@ -713,7 +736,7 @@ $('retakeBtn').addEventListener('click', async ()=>{
 });
 $('keepBtn').addEventListener('click', async ()=>{
   if (!pending) return;
-  const p = pending; photos.push(p);
+  const p = pending; p.pos = nextFreePos(p.albumId); photos.push(p);
   const ok = await DB.put('photos', p);
   if (!ok) storageOk = false;
   pending = null; currentName = ''; $('nameInput').value=''; show('stepName');
@@ -755,16 +778,17 @@ async function saveFile(filename, blob){
 function slug(t){ return (t||'album').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase().slice(0,50) || 'album'; }
 $('pdfBtn').addEventListener('click', async ()=>{
   const a = albumById(openAlbumId); if (!a) return;
-  const ph = photosOf(a.id);
+  const places = placesOf(photosOf(a.id));
   const btn = $('pdfBtn'); btn.disabled = true; const label = btn.textContent; btn.textContent = 'Gerando…'; pdfMsg('');
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});
     doc.setProperties({title: a.name});
     const slots = LAYOUTS[layoutKey]; const per = slots.length;
-    for (let i=0;i<ph.length;i++){
+    for (let i=0;i<places.length;i++){
       if (i>0 && i%per===0) doc.addPage('a4','portrait');
-      const sl = slots[i%per]; const r = await renderPolaroid(ph[i]);
+      if (!places[i]) continue;                       // lugar vago fica em branco
+      const sl = slots[i%per]; const r = await renderPolaroid(places[i]);
       doc.addImage(sl.rot ? r.rot : r.up, 'JPEG', sl.x, sl.y, sl.w, sl.h, undefined, 'FAST');
     }
     const d = new Date(); const pad = n=>String(n).padStart(2,'0');
@@ -804,6 +828,12 @@ $('themeBtn').addEventListener('click', ()=>{ darkMode = !darkMode; try{ localSt
     const a = {id:newId(), name:'Fotos anteriores', created:Date.now(), pwSalt:null, pwHash:null};
     albums.push(a); await DB.put('albums', a);
     for (const p of loose){ p.albumId = a.id; await DB.put('photos', p); }
+  }
+  // fotos de versões anteriores ainda sem lugar: numera pela ordem em que foram tiradas
+  for (const al2 of albums){
+    const sem = photos.filter(p=>p.albumId===al2.id && !Number.isInteger(p.pos));
+    if (!sem.length) continue;
+    for (const p of sem){ p.pos = nextFreePos(al2.id); await DB.put('photos', p); }
   }
   renderAlbumList();
 })();
