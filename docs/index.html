@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#C9770F">
+<meta name="theme-color" content="#E8EAED">
+<meta name="color-scheme" content="light">
 <meta name="description" content="Tire fotos estilo polaroide com o nome da pessoa e imprima em folhas A4.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,15 +26,8 @@
   --f-display:"Space Grotesk",system-ui,sans-serif;
   --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-hand:"Caveat","Comic Sans MS",cursive;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#15181c; --surface:#1e2227; --surface-2:#272c32; --fg:#eceef1; --muted:#9aa3ae;
-  --line:#353b43; --accent:#f0a73a; --accent-fg:#1b1406; --danger:#f2867e;
-  --paper:#fbfbfa; --paper-shadow:rgba(0,0,0,.5); --cam:#0a0b0d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#15181c; --surface:#1e2227; --surface-2:#272c32; --fg:#eceef1; --muted:#9aa3ae;
-  --line:#353b43; --accent:#f0a73a; --accent-fg:#1b1406; --danger:#f2867e;
-  --paper:#fbfbfa; --paper-shadow:rgba(0,0,0,.5); --cam:#0a0b0d; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;
@@ -52,7 +46,7 @@ h2{font-family:var(--f-display);font-size:1.1rem;margin:0}
 .topbar .tv{min-width:0;flex:1}
 .eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tvname{font-family:var(--f-display);font-size:1.4rem;margin:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.home{max-width:560px;width:100%;justify-self:center}
+.homewrap{display:grid;gap:20px;max-width:560px;width:100%;justify-self:center}
 #turmaView{display:grid;gap:16px}
 .pwbox{display:grid;gap:8px}
 input[type=password],select{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
@@ -146,20 +140,15 @@ details summary{cursor:pointer;font-weight:600;font-size:.9rem}
   <header>
     <div>
       <h1>Cabine Polaroide</h1>
-      <p class="sub">Entre na turma, digite o nome e tire a foto. Cada turma vira um PDF com folhas A4 para imprimir.</p>
+      <p class="sub">Fotos polaroide por turma, prontas para imprimir em A4.</p>
     </div>
-    <div class="spec">Foto 5,5 × 8,5 cm · Folha A4 21 × 29,7 cm</div>
   </header>
 
-  <!-- tela inicial: só as turmas -->
-  <section class="panel home" id="homeView" aria-labelledby="hAlbuns">
-    <div class="toolbar">
-      <h2 id="hAlbuns">Turmas</h2>
-      <button type="button" id="newAlbumBtn">Nova turma</button>
-    </div>
-    <p class="hint">Entre numa turma para tirar as fotos dela. Cada turma tem o próprio PDF com as folhas A4 e pode ter senha.</p>
-
-      <form class="newalbum" id="newAlbumForm" hidden>
+  <!-- tela inicial: criar turma e lista das turmas -->
+  <div class="homewrap" id="homeView">
+    <section class="panel" aria-labelledby="hNovaTurma">
+      <h2 id="hNovaTurma">Criar nova turma</h2>
+      <form class="pwbox" id="newAlbumForm">
         <div class="field">
           <label for="naName">Nome da turma</label>
           <input id="naName" type="text" maxlength="60" autocomplete="off" placeholder="Ex.: 3º ano B">
@@ -172,15 +161,16 @@ details summary{cursor:pointer;font-weight:600;font-size:.9rem}
           <label for="naPw2">Repita a senha</label>
           <input id="naPw2" type="password" autocomplete="new-password">
         </div>
-        <div class="row">
-          <button type="button" id="naCancel">Cancelar</button>
-          <button type="submit" class="primary">Criar turma</button>
-        </div>
+        <button type="submit" class="primary">Criar turma</button>
         <p class="msg" id="naMsg" hidden></p>
       </form>
+    </section>
 
+    <section class="panel" aria-labelledby="hAlbuns">
+      <h2 id="hAlbuns">Minhas turmas</h2>
       <div class="albums" id="albumList"></div>
-  </section>
+    </section>
+  </div>
 
   <!-- dentro de uma turma -->
   <div id="turmaView" hidden>
@@ -423,7 +413,7 @@ function renderAlbumList(){
   const host = $('albumList'); host.replaceChildren();
   if (!albums.length){
     const p = document.createElement('p'); p.className='empty-note';
-    p.textContent = 'Nenhuma turma ainda. Toque em "Nova turma" para criar a primeira.';
+    p.textContent = 'Nenhuma turma ainda. Crie a primeira no quadro acima.';
     host.appendChild(p); return;
   }
   [...albums].reverse().forEach(a=>{
@@ -467,12 +457,10 @@ function renderAlbumList(){
 
 // ---------- criar álbum ----------
 function showNewAlbum(){
-  const f = $('newAlbumForm'); f.hidden=false; $('newAlbumBtn').hidden=true;
+  const f = $('newAlbumForm');
   f.scrollIntoView({behavior:'smooth', block:'center'}); $('naName').focus();
 }
-function hideNewAlbum(){ const f=$('newAlbumForm'); f.reset(); f.hidden=true; $('naPw2Wrap').hidden=true; $('newAlbumBtn').hidden=false; msg($('naMsg'),''); }
-$('newAlbumBtn').addEventListener('click', showNewAlbum);
-$('naCancel').addEventListener('click', hideNewAlbum);
+function hideNewAlbum(){ $('newAlbumForm').reset(); $('naPw2Wrap').hidden=true; msg($('naMsg'),''); }
 $('naPw').addEventListener('input', ()=>{ $('naPw2Wrap').hidden = !$('naPw').value; });
 $('newAlbumForm').addEventListener('submit', async e=>{
   e.preventDefault();

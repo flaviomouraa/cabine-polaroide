@@ -1,5 +1,5 @@
 // Service worker da Cabine Polaroide: guarda o app no celular para abrir sem internet.
-const CACHE = "cabine-810e167af1";
+const CACHE = "cabine-8d27a04216";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "vendor/jspdf.umd.min.js", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

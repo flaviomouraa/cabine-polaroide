@@ -24,7 +24,8 @@ head = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#C9770F">
+<meta name="theme-color" content="#E8EAED">
+<meta name="color-scheme" content="light">
 <meta name="description" content="Tire fotos estilo polaroide com o nome da pessoa e imprima em folhas A4.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
